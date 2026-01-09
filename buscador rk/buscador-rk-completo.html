@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de RK Loaners - Sports Medicine Madrid</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: linear-gradient(to bottom, #003366, #0066cc, #00ccff);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        header img {
+            max-width: 180px;
+            height: auto;
+            margin-bottom: 10px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 28px;
+            color: white;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+        #searchInput {
+            width: 100%;
+            max-width: 700px;
+            padding: 14px;
+            font-size: 17px;
+            margin: 0 auto 25px;
+            display: block;
+            border: 2px solid #0066cc;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .rk-item {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.3);
+            margin-bottom: 15px;
+            border-radius: 8px;
+            overflow: hidden;
+            backdrop-filter: blur(4px);
+        }
+        .rk-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            background: rgba(0,102,204,0.8);
+            padding: 14px 18px;
+            color: white;
+        }
+        .rk-header strong {
+            font-size: 1.1em;
+        }
+        .rk-details {
+            display: none;
+            padding: 18px;
+            background: rgba(255,255,255,0.9);
+            color: #003366;
+        }
+        .rk-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .rk-table th, .rk-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .rk-table th {
+            background: #0066cc;
+            color: white;
+        }
+        .add-btn {
+            background: #00ccff;
+            color: #003366;
+            border: none;
+            padding: 8px 16px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .add-btn:hover {
+            background: #00b3e6;
+            transform: translateY(-1px);
+        }
+        #selectedRK {
+            margin-top: 40px;
+            padding: 25px;
+            border: 2px solid #0066cc;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.9);
+            color: #003366;
+            backdrop-filter: blur(5px);
+            display: none;
+        }
+        #selectedText {
+            width: 100%;
+            height: 180px;
+            padding: 12px;
+            font-family: monospace;
+            border: 1px solid #0066cc;
+            border-radius: 6px;
+            background: white;
+            color: #003366;
+            resize: vertical;
+        }
+        #copyBtn {
+            background: #0066cc;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-top: 15px;
+            transition: all 0.2s;
+        }
+        #copyBtn:hover {
+            background: #004c99;
+            transform: translateY(-2px);
+        }
+        .show { display: block !important; }
+        .no-results {
+            text-align: center;
+            color: #ddd;
+            font-style: italic;
+            padding: 30px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <img src="logo.png" alt="Sports Medicine Madrid Logo">
+        <h1>SPORTS MEDICINE MADRID</h1>
+    </header>
+
+    <input type="text" id="searchInput" placeholder="Busca por palabra clave (ej: LCA, pequeñas, juggerknot, cadera, toggleloc, genie, torre 4k...)" oninput="searchRKs()">
+
+    <div id="results"></div>
+
+    <div id="selectedRK">
+        <h2>📋 Lista de RKs seleccionados</h2>
+        <textarea id="selectedText" readonly placeholder="Aquí aparecerán los RKs que añadas..."></textarea>
+        <br>
+        <button id="copyBtn" onclick="copyToClipboard()">📋 Copiar al portapapeles</button>
+    </div>
+
+    <script>
+        const rksData = [
+            {
+                rk: "RK-5521-SVW-0N",
+                tipo: "LCA Isquiotibiales: Sólo para preparación de la plastia",
+                codigo: "ESTACIÓN DE TRABAJO LCA INS",
+                keywords: ["LCA", "ISQUIOTIBIALES", "MESA", "TRABAJO"],
+                contenido: [
+                    { ref: "903734", desc: "BANDEJA 5 CHARLOTTE", cant: "1" },
+                    { ref: "903740", desc: "TAPA TODOS LOS TAMAÑOS", cant: "1" },
+                    { ref: "904100", desc: "ACLGRAFT PREP TABLE", cant: "1" },
+                    { ref: "904101", desc: "TABLE TENSIONER", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-5521-SVU-0N",
+                tipo: "LCA HTH: Instrumental Específico preparación taco óseo. (sólo para HTH)",
+                codigo: "LCA HTH INSTRUMENTAL",
+                keywords: ["LCA", "HTH", "BTB", "TACO ÓSEO"],
+                contenido: [
+                    { ref: "900763", desc: "CAJA ESTRACCIÓN PLASTIA", cant: "1" },
+                    { ref: "903740", desc: "TAPA TODOS LOS TAMAÑOS", cant: "1" },
+                    { ref: "110004607/905277", desc: "COMPOSITCP 7-8MM TAP", cant: "1" },
+                    { ref: "905278", desc: "COMPOSITCP 9-11MM TAP", cant: "1" },
+                    { ref: "110026104", desc: "COMPOSITCP 30 6MM TAP/ COMPOSITCP 30 6MM TERRAJA", cant: "1" },
+                    { ref: "906809", desc: "9MM BTB CRIMPING PLIERS", cant: "1" },
+                    { ref: "906810", desc: "10MM BTB CRIMPING PLIERS", cant: "1" },
+                    { ref: "906820", desc: "GRAFT SIZING BLOCK", cant: "1" },
+                    { ref: "909733", desc: "MANGO CON TRINQUETE", cant: "1" },
+                    { ref: "909846", desc: "TOGGLELOC KIT DESECHABLE", cant: "1" },
+                    { ref: "909885", desc: "PLANTILLA CORTE PLASTIA 8MM", cant: "1" },
+                    { ref: "909886", desc: "PLANTILLA CORTE PLASTIA 8MM", cant: "1" },
+                    { ref: "909897", desc: "TACO ÓSEO", cant: "1" },
+                    { ref: "909898", desc: "RETRACTOR PATELA", cant: "1" },
+                    { ref: "909849", desc: "TOGGLELOC ZIPLOOP SISTEMA KIT+IMPLANTE HTH", cant: "1" },
+                    { ref: "904756", desc: "TOGGLELOC ZIPLOOP PARA HTH", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-5474-SVN-0M",
+                tipo: "LCA isquiotibiales: Fijación Femoral ToggleLoc (Kit implante + desechable + sutura libre+ sutura meniscal)",
+                codigo: "TOGGLELOC IMP",
+                keywords: ["LCA", "TOGGLELOC", "ISQUIOTIBIALES"],
+                contenido: [
+                    { ref: "900338", desc: "SUTURA MAXBRAID #2 AZUL HC-5 CON AGUJAS T (1)", cant: "6" },
+                    { ref: "904755", desc: "#7 PE ZIPLOOP EXT TOGGLELOC", cant: "1" },
+                    { ref: "904756", desc: "TOGGLELOC W/ ZIPLOOP BTB #7", cant: "1" },
+                    { ref: "909846", desc: "TOGGLELOC DIPOSABLE KIT", cant: "1" },
+                    { ref: "909848", desc: "TOGGLELOC ZIPLOOP IMPLANT KIT", cant: "1" },
+                    { ref: "110007421", desc: "TOGGLELOC INLINE KIT+IMPLANTE", cant: "1" },
+                    { ref: "110003539", desc: "EXPRESSBRAID SINGLE BLUE/WHITE", cant: "4" },
+                    { ref: "110003540", desc: "EXPRESSBRAID SINGLE WHITE", cant: "2" },
+                    { ref: "110005087", desc: "TOGGLELOC WITH ZIPLOOP INLINE", cant: "1" },
+                    { ref: "110005089", desc: "TOGGLELOC XL W/ ZIPLOOP", cant: "1" },
+                    { ref: "110005090", desc: "TOGGLELOC XL W/ INLINE ZIPLOOP", cant: "1" },
+                    { ref: "110024773", desc: "JUGGERSTITCH CURVED IMPLANT", cant: "2" },
+                    { ref: "110024772", desc: "JUGGERSTITCH STRAIGHT IMPLANT", cant: "1" },
+                    { ref: "CM-8000", desc: "CrossFix™ Disposable Procedure Kit", cant: "1" },
+                    { ref: "110027358", desc: "Half Pipe Cannula Sled Juggerstitch", cant: "2" },
+                    { ref: "110031679", desc: "Juggerstitch cutter", cant: "2" }
+                ]
+            },
+            {
+                rk: "RK-5486-SVP-0M",
+                tipo: "LCA isquiotibiales o HTH: Fijación tibial ComposiTCP (sólo implantes)",
+                codigo: "COMPOSITCP IMP",
+                keywords: ["LCA", "HTH", "COMPOSITCP", "INTERFERENCIAL"],
+                contenido: [
+                    { ref: "110026102", desc: "COMPOSITCP TORNILLO 30% CABEZA REDONDA 6X20MM", cant: "2" },
+                    { ref: "905216", desc: "COMPOSITCP TORNILLO 30% CAB RED 9X25MM", cant: "2" },
+                    { ref: "905217", desc: "COMPOSITCP TORNILLO 30% CAB RED 9X30MM", cant: "2" },
+                    { ref: "905218", desc: "COMPOSITCP TORNILLO 30% CAB RED 9X35MM", cant: "2" },
+                    { ref: "905256", desc: "COMPOSITCP TORNILLO 60% CAB RED 9X25MM", cant: "2" },
+                    { ref: "905257", desc: "COMPOSITCP TORNILLO 60% CAB RED 9X30MM", cant: "2" },
+                    { ref: "905258", desc: "COMPOSITCP TORNILLO 60% CAB RED 9X35MM", cant: "2" },
+                    { ref: "905261", desc: "COMPOSITCP TORNILLO 60% ESTRIADO 10X30MM", cant: "2" },
+                    { ref: "905262", desc: "COMPOSITCP TORNILLO 60% ESTRIADO 10X35MM", cant: "2" },
+                    { ref: "905263", desc: "COMPOSITCP TORNILLO 60% ESTRIADO 11X30MM", cant: "2" },
+                    { ref: "905264", desc: "COMPOSITCP TORNILLO 60% ESTRIADO 11X35MM", cant: "2" },
+                    { ref: "110004604", desc: "COMPOSITCP 30 Ø7 L20 ROUND HEAD", cant: "2" },
+                    { ref: "110004605", desc: "COMPOSITCP 30 Ø7 L25 ROUND HEAD", cant: "2" },
+                    { ref: "110004609", desc: "COMPOSITCP 30 Ø8 L25 ROUND HEAD", cant: "2" },
+                    { ref: "110004611", desc: "COMPOSITCP 30 Ø8 L30 ROUND HEAD", cant: "2" }
+                ]
+            },
+            {
+                rk: "RK-5521-RJD-0N",
+                tipo: "Brocas de bajo perfil para fresado femoral",
+                codigo: "BAJO PERFIL",
+                keywords: ["LCA", "BAJO PERFIL", "REAMER"],
+                contenido: [
+                    { ref: "906570", desc: "LPR REAMER 7.0 MM", cant: "1" },
+                    { ref: "906571", desc: "LPR REAMER 7.5 MM", cant: "1" },
+                    { ref: "906572", desc: "LPR REAMER 8.0 MM", cant: "1" },
+                    { ref: "906573", desc: "LPR REAMER 8.5 MM", cant: "1" },
+                    { ref: "906574", desc: "LPR REAMER 9.0 MM", cant: "1" },
+                    { ref: "906575", desc: "LPR REAMER 9.5 MM", cant: "1" },
+                    { ref: "906576", desc: "LPR REAMER 10.0MM", cant: "1" },
+                    { ref: "906577", desc: "LPR REAMER 10.5MM", cant: "1" },
+                    { ref: "SY660.06", desc: "BANDEJA DE ESTERILIZACION PEQUEÑA", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-5518-RJR-0M",
+                tipo: "Brocas retrógadas y Ziploop Inline para técnica de ALL INSIDE",
+                codigo: "SWITCHCUT",
+                keywords: ["LCA", "ALL INSIDE", "SWITCHCUT", "RETROGRADA"],
+                contenido: [
+                    { ref: "110026898", desc: "SWITCHCUT GUIDE BULLET 4.5MM ID", cant: "1" },
+                    { ref: "110026899", desc: "SWITCHCUT UNIVERSAL GUIDE BODY", cant: "1" },
+                    { ref: "110026900", desc: "SWITCHCUT FEMORAL GUIDE ARM RT", cant: "1" },
+                    { ref: "110026901", desc: "SWITCHCUT FEMORAL GUIDE ARM LT", cant: "1" },
+                    { ref: "110027676", desc: "SWITCHCUT REAMER KIT 4.5X7.0MM", cant: "3" },
+                    { ref: "110027678", desc: "SWITCHCUT REAMER KIT 4.5X8.0MM", cant: "3" },
+                    { ref: "110027679", desc: "SWITCHCUT REAMER KIT 4.5X8.5MM", cant: "3" },
+                    { ref: "110027680", desc: "SWITCHCUT REAMER KIT 4.5X9.0MM", cant: "3" },
+                    { ref: "110027681", desc: "SWITCHCUT REAMER KIT 4.5X9.5MM", cant: "3" },
+                    { ref: "110027682", desc: "SWITCHCUT REAMER KIT 4.5X10MM", cant: "3" },
+                    { ref: "SY660.06", desc: "SMALL STERILIZATION TRAY", cant: "1" },
+                    { ref: "SY660.06", desc: "BANDEJA DE ESTERILIZACION PEQUEÑA", cant: "1" },
+                    { ref: "XMED-CONT", desc: "MED CONTAINER 600X400X184", cant: "1" },
+                    { ref: "110010873", desc: "ZIPLOOP BUTTON 10MM", cant: "2" },
+                    { ref: "110017463", desc: "ZIPLOOP INLINE", cant: "2" },
+                    { ref: "110026904", desc: "2.4 Drill Sleeve", cant: "1" },
+                    { ref: "110026903", desc: "SWITCHCUT TIBIAL GD TO POINT", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-5566-SVV-0N",
+                tipo: "KNEE HAND INSTRUMENTS LOANER",
+                codigo: "Pincería General Rodilla",
+                keywords: ["RODILLA", "PINCERÍA", "INSTRUMENTAL"],
+                contenido: [
+                    { ref: "901010", desc: "RASP PROBE HOOK", cant: "1" },
+                    { ref: "903734", desc: "CHARLOTTE SHOULDER TRAY 5", cant: "1" },
+                    { ref: "903740", desc: "GENERIC FULL SIZE LID", cant: "1" },
+                    { ref: "910042", desc: "PUNCH STRAIGHT TIP 3.6MM BITE WIDTH", cant: "1" },
+                    { ref: "910043", desc: "PUNCH UP 15DEG TIP 3.6MM BITE WIDTH", cant: "1" },
+                    { ref: "910047", desc: "PUNCH STRAIGHT 5.0MM BITE WIDTH ROUND", cant: "1" },
+                    { ref: "910052", desc: "PUNCH 90DG TIP 3.2MM BITE WDTH LEFT LOOP", cant: "1" },
+                    { ref: "910053", desc: "PUNCH 90DEG 3.2MM BITE WIDTH RIGHT LOOP", cant: "1" },
+                    { ref: "910060", desc: "GRASPER ALLIGATOR 3.8MM BITE WIDTH", cant: "1" },
+                    { ref: "910061", desc: "GRASPER 3.4MM BITE WDTH LOOSE BODY", cant: "1" },
+                    { ref: "910042", desc: "Bite Punch, straight tip", cant: "1" },
+                    { ref: "910071", desc: "SCISSORS 20DEG TIP HOOKED RIGHT LOOP", cant: "1" },
+                    { ref: "XMED-CONT", desc: "LS CONTAINER MED", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-0104-516-0N",
+                tipo: "LCA con cajas metálicas",
+                codigo: "LCA Precisión CASES",
+                keywords: ["LCA", "PRECISION", "CAJAS"],
+                contenido: [
+                    { ref: "110004607", desc: "COMPOSITCP 7-8MM 1.1 MODULAR DRIVER", cant: "1" },
+                    { ref: "110010399", desc: "POINT TO POINT ACL GUIDE", cant: "1" },
+                    { ref: "110010813", desc: "PRECISION GRAFT SIZING BLOCK", cant: "1" },
+                    { ref: "110016869", desc: "PRECISION TARGETING DRILL CASE", cant: "1" },
+                    { ref: "110016870", desc: "PRECISION IMPLANT PREP CASE", cant: "1" },
+                    { ref: "110016873", desc: "Rigid Reamer Caddy", cant: "1" },
+                    { ref: "110016874", desc: "PRECISION RIGID AIMER CADDY", cant: "1" },
+                    { ref: "110016875", desc: "PRECISION IFS TRAY", cant: "1" },
+                    { ref: "110026103", desc: "COMPOSITCP 30 6MM DRIVER", cant: "1" },
+                    { ref: "900342", desc: "SUPER MAXCUTTER SUTURE CUTTER", cant: "1" },
+                    { ref: "904766", desc: "TOGGLELOC FEM FIXATOR DEVICE DEPTH GAUGE", cant: "1" },
+                    { ref: "904776", desc: "ZIPLOOP PULLER", cant: "1" },
+                    { ref: "905274", desc: "COMPOSITCP MOD DRIVER 9-11MM", cant: "1" },
+                    { ref: "905650", desc: "GT SCREWDRIVER", cant: "1" },
+                    { ref: "905657", desc: "GT REV SCREWDRIVER", cant: "1" },
+                    { ref: "906577", desc: "LOW PROFILE REAMER 10.5MM", cant: "1" },
+                    { ref: "906988", desc: "CURETTE 60 DEGREE", cant: "1" },
+                    { ref: "909511", desc: "ACL POINT AND SHOOT GUIDE", cant: "1" },
+                    { ref: "909512", desc: "ACL POINT AND SHOOT GUIDE BULLET", cant: "1" },
+                    { ref: "909590", desc: "BSM 6 MM MEDIAL PORTAL AIMER", cant: "1" },
+                    { ref: "909591", desc: "BSM 7MM MEDIAL PORTAL AIMER", cant: "1" },
+                    { ref: "909592", desc: "BSM 8 MM MEDIAL PORTAL AIMER", cant: "1" },
+                    { ref: "909593", desc: "BSM 9 MM MEDIAL PORTAL AIMER", cant: "1" },
+                    { ref: "909594", desc: "BSM 10 MM MEDIAL PORTAL AIMER", cant: "1" },
+                    { ref: "909605", desc: "6MM CANN REAMER FOR AIMER SYS", cant: "1" },
+                    { ref: "909621", desc: "END CUTTING REAMER 11MM", cant: "1" },
+                    { ref: "909622", desc: "END CUTTING REAMER 12MM", cant: "1" },
+                    { ref: "909623", desc: "FEMORAL AIMER HANDLE", cant: "1" },
+                    { ref: "909627", desc: "FEMORAL AIMER 07MM", cant: "1" },
+                    { ref: "909627-03", desc: "FEMORAL AIMER RING NUT", cant: "2" },
+                    { ref: "909628", desc: "FEMORAL AIMER 08MM", cant: "1" },
+                    { ref: "909629", desc: "FEMORAL AIMER 09MM", cant: "1" },
+                    { ref: "909630", desc: "FEMORAL AIMER 10MM", cant: "1" },
+                    { ref: "909631", desc: "FEMORAL AIMER 11MM", cant: "1" },
+                    { ref: "909632", desc: "FEMORAL AIMER 12MM", cant: "1" },
+                    { ref: "909733", desc: "ARTHROTEK RATCHET HANDLE", cant: "1" },
+                    { ref: "909791", desc: "FANELLI PCL CURVED RASP", cant: "1" },
+                    { ref: "909909", desc: "6.0MM CANNULATED DRILL", cant: "1" },
+                    { ref: "909911", desc: "CANNULATED DRILL 7.0MM", cant: "1" },
+                    { ref: "909913", desc: "CANNULATED DRILL 8.0MM", cant: "1" },
+                    { ref: "909914", desc: "8.5MM CANNULATED DRILL", cant: "1" },
+                    { ref: "909915", desc: "CANNULATED DRILL 9.0MM", cant: "1" },
+                    { ref: "909916", desc: "9.5MM CANNULATED DRILL", cant: "1" },
+                    { ref: "909917", desc: "CANNULATED DRILL 10.0MM", cant: "1" },
+                    { ref: "909919", desc: "CANNULATED DRILL 11.0MM", cant: "1" },
+                    { ref: "909921", desc: "CANNULATED DRILL 12.0MM", cant: "1" },
+                    { ref: "909931", desc: "IMPINGEMENT ROD 7.0MM", cant: "1" },
+                    { ref: "909933", desc: "IMPINGEMENT ROD 8.0MM", cant: "1" },
+                    { ref: "909935", desc: "IMPINGEMENT ROD 9.0MM", cant: "1" },
+                    { ref: "909937", desc: "IMPINGEMENT ROD 10.0MM", cant: "1" },
+                    { ref: "909939", desc: "IMPINGEMENT ROD 11.0MM", cant: "1" },
+                    { ref: "909990", desc: "CLOSED TENDON STRIPPER", cant: "1" },
+                    { ref: "909992", desc: "OPEN TENDON STRIPPER", cant: "1" },
+                    { ref: "909993", desc: "RIGHT ANGLED CLAMP", cant: "1" },
+                    { ref: "910078", desc: "STRE RETRIEVER/GRASPER CRAB CLAW DESIGN", cant: "1" },
+                    { ref: "906570", desc: "LOW PROFILE REAMER 7MM", cant: "1" },
+                    { ref: "906576", desc: "LOW PROFILE REAMER 10MM", cant: "1" },
+                    { ref: "906571", desc: "LOW PROFILE REAMER 7.5MM", cant: "1" },
+                    { ref: "906572", desc: "LOW PROFILE REAMER 8MM", cant: "1" },
+                    { ref: "906573", desc: "LOW PROFILE REAMER 8.5MM", cant: "1" },
+                    { ref: "906574", desc: "LOW PROFILE REAMER 9MM", cant: "1" },
+                    { ref: "906575", desc: "LOW PROFILE REAMER 9.5MM", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-0303-553-0M",
+                tipo: "Sutura Meniscal Juggerstitch",
+                codigo: "JUGGERSTITCH",
+                keywords: ["SUTURA MENISCAL", "JUGGERSTITCH", "MENISCO"],
+                contenido: [
+                    { ref: "110024772", desc: "JUGGERSTITCH STRAIGHT IMPLANT", cant: "1" },
+                    { ref: "110024773", desc: "JUGGERSTITCH CURVED IMPLANT", cant: "5" },
+                    { ref: "CM-8000", desc: "CrossFix™ Disposable Procedure Kit", cant: "1" },
+                    { ref: "110027358", desc: "Half Pipe Cannula Sled Juggerstitch", cant: "2" },
+                    { ref: "110031679", desc: "Juggerstitch cutter", cant: "2" }
+                ]
+            },
+            {
+                rk: "RK-0304-404-0M",
+                tipo: "TOGGLELOC LOOP FIJO",
+                codigo: "TOGGLELOC",
+                keywords: ["LCA", "TOGGLELOC", "FIJO"],
+                contenido: [
+                    { ref: "904720", desc: "15MM TOGGLELOC TM W/ PE CL", cant: "2" },
+                    { ref: "904721", desc: "20MM TOGGLELOC TM W/ PE CL", cant: "2" },
+                    { ref: "904722", desc: "25MM TOGGLELOC TM W/ PE CL", cant: "2" },
+                    { ref: "904723", desc: "30MM TOGGLELOC TM W/ PE CL", cant: "2" },
+                    { ref: "904724", desc: "35MM TOGGLELOC TM W/ PE CL", cant: "2" }
+                ]
+            },
+            {
+                rk: "RK-0301-642-0C",
+                tipo: "TREFINAS SM",
+                codigo: "TREFINAS SM",
+                keywords: ["TREFINA", "BTB", "LCA", "HTH"],
+                contenido: [
+                    { ref: "SY660.06", desc: "CAJA ESTERILIZACION", cant: "1" },
+                    { ref: "110024748", desc: "ARTHRO HIP INSTRUMENT CASE", cant: "1" },
+                    { ref: "900716", desc: "BONE DOWEL SYSTEM HANDLE", cant: "1" },
+                    { ref: "900718", desc: "BONE DOWEL 8MM COLLETS", cant: "1" },
+                    { ref: "900719", desc: "BONE DOWEL 9MM COLLETS", cant: "1" },
+                    { ref: "900720", desc: "BONE DOWEL 10MM COLLETS", cant: "1" },
+                    { ref: "900721", desc: "LLAVE DEL PERFORADOR DE HUESO 11MM BD", cant: "1" },
+                    { ref: "900723", desc: "BONE DOWEL 8MM PLUNGERS", cant: "1" },
+                    { ref: "900724", desc: "TREFINA 9MM BD", cant: "1" },
+                    { ref: "900725", desc: "TREFINA 10 MM BD", cant: "1" },
+                    { ref: "900726", desc: "TREFINA 11 MM BD", cant: "1" },
+                    { ref: "900743", desc: "BONE DOWEL 8MM DILATORS", cant: "1" },
+                    { ref: "900744", desc: "DILATADOR 9MM BD", cant: "1" },
+                    { ref: "900745", desc: "DILATADOR 10MM BD", cant: "1" },
+                    { ref: "900746", desc: "DILATADOR 11MM BD", cant: "1" },
+                    { ref: "900737", desc: "BONE DOWEL 7MM TUBES", cant: "2" },
+                    { ref: "900738", desc: "BONE DOWEL 8MM HARVEST TUBE", cant: "2" },
+                    { ref: "900739", desc: "BONE DOWEL 9MM TUBES", cant: "2" },
+                    { ref: "900740", desc: "BONE DOWEL 10MM TUBES", cant: "2" },
+                    { ref: "900741", desc: "BONE DOWEL 11MM TUBES", cant: "2" },
+                    { ref: "900728", desc: "8MM DISPOSABLE CORING TREPHINE", cant: "2" },
+                    { ref: "900729", desc: "9MM DISPOSABLE CORING TREPHINE", cant: "2" },
+                    { ref: "900730", desc: "10MM DISPOSABL CORING TREPHINE", cant: "2" },
+                    { ref: "900731", desc: "11MM DISPOSABL CORING TREPHINE", cant: "2" }
+                ]
+            },
+            {
+                rk: "RK-B301-105-0C",
+                tipo: "Instrumental reutilizable Juggerknot 2.9",
+                codigo: "Instrumental reutilizable Juggerknot 2.9",
+                keywords: ["JUGGERKNOT", "2.9", "INSTRUMENTAL"],
+                contenido: [
+                    { ref: "912059", desc: "Juggerknot 2.9 reusable punch", cant: "1" },
+                    { ref: "912091", desc: "Drill bit disp Juggerknot 2.9", cant: "1" },
+                    { ref: "912090G", desc: "Juggerknot 2.9 reusable guide", cant: "1" },
+                    { ref: "SY660.06", desc: "Caja esterirlización pequeña", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-0108-983-0N",
+                tipo: "INSTRUMENTAL GENERAL D HOMBRO ZB+CY MDR",
+                codigo: "MOONSTONE",
+                keywords: ["HOMBRO", "INSTRUMENTAL", "CHARLOTTE"],
+                contenido: [
+                    { ref: "328312BSM", desc: "SIXTER RIGHT", cant: "1" },
+                    { ref: "328322BSM", desc: "SIXTER LEFT", cant: "1" },
+                    { ref: "328332BSM", desc: "CLEVER HOOK RIGHT", cant: "1" },
+                    { ref: "328342BSM", desc: "CLEVER HOOK LEFT", cant: "1" },
+                    { ref: "601200BSM", desc: "SUTURE MANIPULATOR GRASPER", cant: "1" },
+                    { ref: "901010", desc: "PROBE", cant: "1" },
+                    { ref: "902813", desc: "CLOSED KNOT PUSHER", cant: "1" },
+                    { ref: "903720", desc: "3.2 GUIDE PIN", cant: "2" },
+                    { ref: "910042", desc: "STRAIGHT TIP 3.6MM BITE PUNCH", cant: "1" },
+                    { ref: "910060", desc: "ALLIGATOR TISSUE GRASPER 3.8 B", cant: "1" },
+                    { ref: "398300BSM", desc: "STRAIGHT ARTHROPASSER PII", cant: "1" },
+                    { ref: "910080", desc: "45 DEGREE LT ARTHROPASSER PII", cant: "1" },
+                    { ref: "910081", desc: "45 DEGREE RT ARTHROPASSER PII", cant: "1" },
+                    { ref: "910082", desc: "35 DEGREE UP ARTHROPASSER PII", cant: "1" },
+                    { ref: "912035C", desc: "JGKNT 1.4 REUS CURVED GUIDE", cant: "1" },
+                    { ref: "912037", desc: "1.5MM JUGGERKNOT FLEX DRILL", cant: "1" },
+                    { ref: "CM-9010GT", desc: "QUATTRO SUTURE PASSER GT", cant: "1" },
+                    { ref: "CM-9100", desc: "QUATTRO AWL 4.5/5.5MM", cant: "1" },
+                    { ref: "CM-9200", desc: "QUATTRO AWL 5.5/6.5MM ANCHOR", cant: "1" },
+                    { ref: "110028430", desc: "HYDRODAM REUSABLE MOD OBT HNDL", cant: "1" },
+                    { ref: "110028432", desc: "HYDRODAM 7MM REUSE OBT SHAFT", cant: "1" },
+                    { ref: "110028433", desc: "HYDRODAM 8.5MM REUSE OBT SHAFT", cant: "1" },
+                    { ref: "110026111", desc: "COMPOSITCP 4.5MM PUNCH/TAP", cant: "1" },
+                    { ref: "110026112", desc: "COMPOSITCP 5.5/6.5MM PUNCH/TAP", cant: "1" },
+                    { ref: "231220BSM", desc: "MULTI SUTURE CUTTER", cant: "1" },
+                    { ref: "901131BSM", desc: "TAG RASP UP BEND 20 DEG", cant: "1" },
+                    { ref: "904131BSM", desc: "ARTHRO HIP TISSUE LIBERA 20DEG", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-5550-SIY-0M",
+                tipo: "Anclajes y fungible para artroscopia de hombro (inestabilidad y manguito)",
+                codigo: "IMPLANTES DE HOMBRO",
+                keywords: ["HOMBRO", "ANCLAJES", "MANGUITO", "INESTABILIDAD"],
+                contenido: [
+                    { ref: "904050", desc: "EZ PASS 90 GRADOS ARRIBA", cant: "2" },
+                    { ref: "904051", desc: "EZ PASS 45 GRADOS ARRIBA", cant: "2" },
+                    { ref: "904052", desc: "EZ PASS 45 GRADOS CURVOS ARRIBA", cant: "2" },
+                    { ref: "904053", desc: "EZ PASS 70 GRADOS DERECHA", cant: "2" },
+                    { ref: "904054", desc: "EZ PASS 70 GRADOS IZQUIERDA", cant: "2" },
+                    { ref: "904055", desc: "EZ PASS 30 GRADOS DCHA", cant: "2" },
+                    { ref: "904056", desc: "EZ PASS 30 GRADOS IZDA", cant: "2" },
+                    { ref: "912029", desc: "JUGGERKNOT 2.9 IMPLANTE (DOBLE SUTURA)", cant: "7" },
+                    { ref: "912031", desc: "JUGGERKNOT ANCLAJE 1.5MM", cant: "10" },
+                    { ref: "912037", desc: "JUGGERKNOT BROCA 1.5MM", cant: "1" },
+                    { ref: "912041", desc: "JUGGERKNOT 1.5MM KIT DESECHABLE RECTO", cant: "2" },
+                    { ref: "912057", desc: "JUGGERKNOT 2.9 INSTRUMENTAL DESECHABLE", cant: "2" },
+                    { ref: "912040P", desc: "JUGGERKNOT KIT PERCUTANEO DESECHABLE", cant: "1" },
+                    { ref: "CM-9011", desc: "QUATTRO SUTURE PASSER NEEDLE", cant: "2" },
+                    { ref: "110025590", desc: "HYDDM RGD CANN 7X75MM Single", cant: "3" },
+                    { ref: "110025596", desc: "HYDDM RGD CANN 7X85MM Single", cant: "3" },
+                    { ref: "110025592", desc: "HYDDM RGD CANN 8.5X75MM Single", cant: "3" },
+                    { ref: "110025598", desc: "HYDDM RGD CANN 8.5X85MM Single", cant: "3" },
+                    { ref: "110019090", desc: "HydroDam Rigid Cannula 8.5 X 100mm Single", cant: "2" },
+                    { ref: "900338", desc: "SUTURA MAXBRAID #2 AZUL HC-5 CON AGUJAS T (1)", cant: "4" },
+                    { ref: "CM-9145", desc: "QUATTRO LINK ANCHOR 4.5MM", cant: "2" },
+                    { ref: "CM-9145SP", desc: "QUATTRO LINK ANCHOR 4.5MM SP", cant: "2" },
+                    { ref: "CM-9255", desc: "QUATTRO X SUTURE ANCHOR 5.5MM", cant: "5" },
+                    { ref: "CM-9265", desc: "QUATTRO X SUTURE ANCHOR 6.5MM", cant: "3" }
+                ]
+            },
+            {
+                rk: "RK-0304-693-0M",
+                tipo: "ANCLAJES COMPOSITE TCP ARTROSCOPIA",
+                codigo: "ANCLAJES COMPOSITE TCP",
+                keywords: ["ANCLAJE", "COMPOSITE", "HOMBRO"],
+                contenido: [
+                    { ref: "110026105", desc: "ComposiTCP™ 4.5mm Double Loaded Anchor with MaxBraid™ #2 Suture (Solid Blue and Black-White)", cant: "2" },
+                    { ref: "110026106", desc: "ComposiTCP™ 5.5mm Double Loaded Anchor with MaxBraid™ #2 Suture (Solid Blue and Black-White)", cant: "2" },
+                    { ref: "110026107", desc: "ComposiTCP™ 6.5mm Double Loaded Anchor with MaxBraid™ #2 Suture (Solid Blue and Black-White)", cant: "2" },
+                    { ref: "110026108", desc: "ComposiTCP™ 4.5mm Double Loaded Suture Anchor with BroadBand™ Tape #2 (1.5mm Tape) Suture (Solid Blue and Green-White)", cant: "2" },
+                    { ref: "110026109", desc: "ComposiTCP™ 5.5mm Double Loaded Suture Anchor with BroadBand™ Tape #2 (1.5mm Tape) Suture (Solid Blue and Green-White)", cant: "2" }
+                ]
+            },
+            {
+                rk: "RK-0304-694-0M",
+                tipo: "ANCLAJES CINTA HOMBRO ARTROSCOPIA",
+                codigo: "LOANER CINTA HOMBRO",
+                keywords: ["CINTA", "BROADBAND", "HOMBRO"],
+                contenido: [
+                    { ref: "CM-9255BG", desc: "Quattro® X 5.5mm PEEK Double Loaded #2 BroadBand™ (1) Fixed Blue (1) Sliding Green/White", cant: "2" },
+                    { ref: "CM-9255BGS", desc: "Quattro® X 5.5mm PEEK Double Loaded #2 BroadBand™ Sliding: (1) Blue (1) Green/White", cant: "2" },
+                    { ref: "CM-9265BGS", desc: "Quattro® X 6.5mm PEEK Double Loaded #2 BroadBand™ Sliding: (1) Blue, (1) Green/White", cant: "2" },
+                    { ref: "CM-99115B", desc: "JuggerKnot 1.5mm con cinta BroadBand #2 azul/negra deslizante", cant: "6" },
+                    { ref: "CM-99229B", desc: "JuggerKnot 2.9mm con 2 cintas BroadBand #2: (1) blanca/azul deslizante; (1) negra/blanca deslizante", cant: "4" }
+                ]
+            },
+            {
+                rk: "RK-5557-SZJ-0M",
+                tipo: "ZIPTIGHT AC JOINT",
+                codigo: "Acromioclavicular",
+                keywords: ["ACROMIOCLAVICULAR", "ZIPTIGHT", "CLAVICULA"],
+                contenido: [
+                    { ref: "909511", desc: "ACL POINT AND SHOOT GUIDE", cant: "1" },
+                    { ref: "909512", desc: "ACL POINT AND SHOOT GUIDE BULLET", cant: "1" },
+                    { ref: "909909", desc: "FRESA CANULADA 6.0MM", cant: "1" },
+                    { ref: "SY660.06", desc: "SMALL STERILIZATION TRAY", cant: "1" },
+                    { ref: "XMED-CONT", desc: "MED CONTAINER 600X400X184", cant: "1" },
+                    { ref: "904051", desc: "EZ PASS 45 GRADOS ARRIBA", cant: "2" },
+                    { ref: "904834", desc: "ZIPTIGHT FIXATION DEVICE", cant: "2" },
+                    { ref: "904835", desc: "ZIPTIGHT-AC JOINT IMPLANT - WITH TEETH", cant: "2" },
+                    { ref: "909846", desc: "TOGGLELOC DIPOSABLE KIT", cant: "2" },
+                    { ref: "909864", desc: "TOGGLELOC PUSHER", cant: "1" },
+                    { ref: "CM-9505", desc: "QUATTRO BOLT TENO SCREW 5X10MM", cant: "2" },
+                    { ref: "900338", desc: "MAXBRAID SUTURE #2 BLUE HC-5 TPD NDL 1", cant: "2" },
+                    { ref: "900335", desc: "MB SUT 2 C-7 HALF CIRCLE NEEDLE WHITE", cant: "2" },
+                    { ref: "900312", desc: "MAXBRD#5 WH/BL 3/8 K PT BX/12", cant: "3" }
+                ]
+            },
+            {
+                rk: "RK-B301-015-0C",
+                tipo: "Tenodesis de Bicps distal y proximal",
+                codigo: "Juggerloc 2.3mm / Toggleloc 2.9mm",
+                keywords: ["BICEPS", "TOGGLELOC", "JUGGERLOC"],
+                contenido: [
+                    { ref: "900338", desc: "MAXBRAID SUTURE #2 BLUE HC-5 TPD NDL 1", cant: "2" },
+                    { ref: "110010813", desc: "PRECISION GRAFT SIZING BLOCK", cant: "1" },
+                    { ref: "110010371", desc: "JUGGERLOC 6MM SLOTTED REAMER", cant: "1" },
+                    { ref: "110010372", desc: "JUGGERLOC 7MM SLOTTED REAMER", cant: "1" },
+                    { ref: "110010373", desc: "JUGGERLOC 8MM SLOTTED REAMER", cant: "1" },
+                    { ref: "110027357", desc: "JGRLOC DISPOSABLE CANNULA KIT", cant: "2" },
+                    { ref: "909617", desc: "END CUTTING REAMER 07MM", cant: "1" },
+                    { ref: "909618", desc: "END CUTTING REAMER 08MM", cant: "1" },
+                    { ref: "110003539", desc: "EXPRESSBRAID SINGLE BLUE/WHITE", cant: "2" },
+                    { ref: "110003540", desc: "EXPRESSBRAID SINGLE WHITE", cant: "2" },
+                    { ref: "110010382", desc: "JGRLC 2.3MM SFT TIS PULL W/NDL", cant: "2" },
+                    { ref: "110010384", desc: "TOGLOC 2.9MM WITHOUT NDLS", cant: "2" },
+                    { ref: "110017308", desc: "TOGLOC 2.9MM W/NDLS", cant: "2" },
+                    { ref: "110017314", desc: "JGRLC UNICORTICAL FIX DEV", cant: "2" },
+                    { ref: "110017362", desc: "JGRLC 2.3MM SFT TIS PULL", cant: "2" },
+                    { ref: "110018412", desc: "JGRLC 2.3MM STEPPED GUIDE WIRE", cant: "2" },
+                    { ref: "909848", desc: "TOGGLELOC ZIPLOOP SISTEMA KIT+IMPLANTE", cant: "1" },
+                    { ref: "909864", desc: "8GUÍA PUSHER ZIPTIGHT", cant: "1" },
+                    { ref: "SY660.06", desc: "Bandeja esterilización Pequeña", cant: "1" },
+                    { ref: "900335", desc: "MAXBRAID PE#2 LRG NEEDLE 12PK", cant: "2" },
+                    { ref: "909854", desc: "TOGGLELOC CODO SISTEMA KIT+IMPLANTE", cant: "2" }
+                ]
+            },
+            {
+                rk: "RK-9203-SXY-0N",
+                tipo: "Instrumental para artroscopia cadera, incluye instrumental Quattro GL",
+                codigo: "HIP INSTRUMENTS",
+                keywords: ["CADERA", "INSTRUMENTAL", "QUATTRO"],
+                contenido: [
+                    { ref: "110024748", desc: "ARTHRO HIP INSTRUMENT CASE", cant: "1" },
+                    { ref: "110024750", desc: "ARTHRO HIP INST JGT LONG CADDY", cant: "1" },
+                    { ref: "110024751", desc: "ARTHRO HIP HAND INST CADDY", cant: "1" },
+                    { ref: "110024752", desc: "ARTHRO HIP INST MF CADDY", cant: "1" },
+                    { ref: "138405BSM", desc: "ARTHRO HIP 4MM PROBE 90 DEGREE", cant: "1" },
+                    { ref: "138415BSM", desc: "ARTHRO HIP CURVE PROBE", cant: "1" },
+                    { ref: "138416BSM", desc: "ARTHRO HIP ANGLED PROBE", cant: "1" },
+                    { ref: "231400BSM", desc: "ARTHRO HIP SUTURE CUTTER", cant: "1" },
+                    { ref: "301400BSM", desc: "ARTHRO HIP KNOT PUSHER", cant: "1" },
+                    { ref: "328412BSM", desc: "ARTHRO HIP STITCHER RT", cant: "1" },
+                    { ref: "328422BSM", desc: "ARTHRO HIP STITCHER LT", cant: "1" },
+                    { ref: "391400BSM", desc: "ARTHRO HIP GRASPER STR 5MM", cant: "1" },
+                    { ref: "391411BSM", desc: "ARTHRO HIP GRASPER 20 DEG RT", cant: "1" },
+                    { ref: "391421BSM", desc: "ARTHRO HIP GRASPER 20 DEG LT", cant: "1" },
+                    { ref: "397400BSM", desc: "ARTHRO HIP TISSUE GRASPER", cant: "1" },
+                    { ref: "399400BSM", desc: "ARTHRO HIP SUTURE PASSER ST", cant: "1" },
+                    { ref: "399431BSM", desc: "ARTHRO HIP SUTURE PSR 35DEG UP", cant: "1" },
+                    { ref: "512400BSM", desc: "ARTHRO HIP BONE SPIKE STR", cant: "1" },
+                    { ref: "512404BSM", desc: "ARTHRO HIP BONE SPIKE 60 DEG", cant: "1" },
+                    { ref: "512406BSM", desc: "ARTHRO HIP BONE SPIKE 40 DEG", cant: "1" },
+                    { ref: "601400BSM", desc: "ARTHRO HIP SUTURE MANIPULATOR", cant: "1" },
+                    { ref: "602400BSM", desc: "ARTHRO HIP SUTURE GRASPER", cant: "1" },
+                    { ref: "727400BSM", desc: "ARTHRO HIP BITER STRAIGHT 3MM", cant: "1" },
+                    { ref: "727431BSM", desc: "ARTHRO HIP BITER 15 DEG UP 3MM", cant: "1" },
+                    { ref: "754410BSM", desc: "ARTHRO HIP SLOTTED CANNULA 6MM", cant: "1" },
+                    { ref: "754420FBSM", desc: "ARTHRO HIP CANN SWITCH STK 4MM", cant: "1" },
+                    { ref: "754430FBSM", desc: "ARTHRO HIP SWITCH STICK HNDL", cant: "1" },
+                    { ref: "754440FBSM", desc: "HIP ARTHRO 4.5MM SWITCHING STICK", cant: "1" },
+                    { ref: "754450FBSM", desc: "HIP ARTHRO 5.0MM SWITCHING STICK", cant: "1" },
+                    { ref: "754470FBSM", desc: "ARTHRO HIP CANN SWITCH STK 6MM", cant: "1" },
+                    { ref: "754480FBSM", desc: "ARTHRO HIP CANN SWITCH STK 5.5", cant: "1" },
+                    { ref: "904131BSM", desc: "ARTHRO HIP TISSUE LIBERA 20DEG", cant: "1" },
+                    { ref: "904431BSM", desc: "ARTHRO HIP RASP 30 DEG UP", cant: "1" },
+                    { ref: "904441BSM", desc: "ARTHRO HIP CURETTE BENT 20DEG", cant: "1" },
+                    { ref: "CM-9301", desc: "DRILL GUIDE QUATTRO SUTURE ANCHOR 2.9 (guia)", cant: "1" },
+                    { ref: "CM-9302", desc: "QUATTRO OBTURADOR BLUND 2.9", cant: "1" },
+                    { ref: "CM-9303", desc: "OFFSET DRILL GUiDE QUATTRO SUTURE ANCHOR 2.9", cant: "1" },
+                    { ref: "CM-9324ST", desc: "QUATTRO DRILL 2.4mm HARD BONE", cant: "1" },
+                    { ref: "SY660.06", desc: "CAJA ESTERILIZACION", cant: "1" },
+                    { ref: "XMED-CONT", desc: "MED CONTAINER 600X400X184", cant: "1" },
+                    { ref: "110002759", desc: "JGRKNT LONG FISHMOUTH GUIDE", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-5457-RJJ-0M",
+                tipo: "JUGGERKNOT CADERA IMPLANTE",
+                codigo: "JUGGERKNOT HIP IMPLANT",
+                keywords: ["CADERA", "JUGGERKNOT", "IMPLANTE"],
+                contenido: [
+                    { ref: "XMED-CONT", desc: "LS CONTAINER MED", cant: "1" },
+                    { ref: "10000324", desc: "JGRKNT LONG 1 #2 BLUE MB", cant: "6" },
+                    { ref: "641410BSM", desc: "HIP ACCESS SYSTEM", cant: "2" },
+                    { ref: "641420BSM", desc: "HIP SYS W CURVED BLUNT BLADE", cant: "1" },
+                    { ref: "641430BSM", desc: "HIP SYS W STR BLNT 1 SIDE BLAD", cant: "1" },
+                    { ref: "641431BSM", desc: "HIP SYS W CURVED SHARP BLADE", cant: "1" },
+                    { ref: "916030", desc: "JGRKNT LONG 1 #1 MB", cant: "6" },
+                    { ref: "916040", desc: "JUGGERKNOT HIP DISP KIT STRAIGHT", cant: "2" },
+                    { ref: "CM-9329", desc: "Quattro™ GL Suture Anchor, 2.9mm", cant: "8" },
+                    { ref: "CM-9329GL2", desc: "Quattro™ GL2 Suture Anchor, 2.9mm", cant: "2" },
+                    { ref: "110019086", desc: "HydroDam Rigid Cannula 8.5 X 115mm Single", cant: "2" },
+                    { ref: "110019090", desc: "HydroDam Rigid Cannula 8.5 X 100mm Single", cant: "2" },
+                    { ref: "110038984", desc: "DRAGON TONGUE SUTURE PASSER", cant: "2" },
+                    { ref: "110025596", desc: "HYDDM RGD CANN 7X85MM", cant: "2" },
+                    { ref: "110025598", desc: "HYDDM RGD CANN 8.5X85MM", cant: "2" },
+                    { ref: "CM-9129", desc: "QUATTRO LINK ANCHOR 2.9MM", cant: "2" },
+                    { ref: "CM-992145BL", desc: "JuggerKnot Largo 1.45mm con cinta BroadBand #2 negra/blanca deslizante", cant: "2" }
+                ]
+            },
+            {
+                rk: "RK-B201-354-0N",
+                tipo: "Pasahilos para artroscopia",
+                codigo: "PASAHILOS SPEEDSNARE",
+                keywords: ["PASAHILOS", "SPEEDSNARE", "ARTROSCOPIA"],
+                contenido: [
+                    { ref: "110030129", desc: "SPEEDSNARE 30 DEGREE UP", cant: "1" },
+                    { ref: "110030130", desc: "SPEEDSNARE 60 DEGREE UP", cant: "1" },
+                    { ref: "110030131", desc: "SPEEDSNARE 30 DEGREE RIGHT", cant: "2" },
+                    { ref: "110030132", desc: "SPEEDSNARE 30 DEGREE LEFT", cant: "2" },
+                    { ref: "110030133", desc: "SPEEDSNARE STRAIGHT", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-5453-SPD-0M",
+                tipo: "PEQUEÑAS ARTICULACONES",
+                codigo: "SMALL JOINTS LOANER",
+                keywords: ["PEQUEÑAS", "JUGGERKNOT", "MINI"],
+                contenido: [
+                    { ref: "912068", desc: "JUGGERKNOT JR W/ NDLS", cant: "6" },
+                    { ref: "912071", desc: "JUGGERKNOT JR DRILL BIT (DISP)", cant: "2" },
+                    { ref: "912072", desc: "JUGGERKNOT JR REUSABLE GUIDE", cant: "1" },
+                    { ref: "912076", desc: "JUGGERKNOT 1.0 MM MINI SUTURA 2-0", cant: "2" },
+                    { ref: "912082", desc: "JUGGERKNOT 1.0MM MINI SUTURA 3-0", cant: "2" },
+                    { ref: "110005307", desc: "JGRKNT SHORT RIGID SZ1 IMP/DRL", cant: "6" },
+                    { ref: "110005315", desc: "JGRKNT SHORT RIGID SZ2 IMP/DRL", cant: "6" },
+                    { ref: "CONT-SML", desc: "CONTENEDOR LS PEQ", cant: "1" },
+                    { ref: "SY660.06", desc: "BANDEJA DE ESTERILIZACION PEQUEÑA", cant: "1" },
+                    { ref: "CM-99145BRN", desc: "JuggerKnot Rigido 1.45mm con cinta BroadBand #2 azul/negra deslizante con aguja (cilindrica; 1/2 circulo; MO-6)", cant: "6" }
+                ]
+            },
+            {
+                rk: "RK-B301-053-0C",
+                tipo: "Motor artroscopia Shaver Z-ONE",
+                codigo: "Motor Artroscopia",
+                keywords: ["MOTOR", "ARTHROSCOPIA", "SHAVER", "Z-ONE"],
+                contenido: [
+                    { ref: "918001", desc: "SHAVER CONSOLE", cant: "1" },
+                    { ref: "918003-2", desc: "FOOTSWITCH", cant: "1" },
+                    { ref: "918049", desc: "HANDPIECE W/ CONTROLS ALU II", cant: "2" },
+                    { ref: "9181055", desc: "ROUND BURR", cant: "5" },
+                    { ref: "9181325", desc: "AGGR FULLRAD 2.5 70MM", cant: "5" },
+                    { ref: "9181335", desc: "AGGR FULLRAD RSCTR 35", cant: "5" },
+                    { ref: "9181955", desc: "OVAL BURR 55", cant: "5" },
+                    { ref: "9183855", desc: "AGG OVAL BURR 5.5", cant: "5" },
+                    { ref: "9182142", desc: "AGGR MENISCUS CUTTER PLUS 42", cant: "5" },
+                    { ref: "9183255H", desc: "AGGR FULLRAD 5.5 210MM", cant: "5" },
+                    { ref: "9183442", desc: "AGGR FULLRAD RSCTR PLUS 42", cant: "5" },
+                    { ref: "9183642H", desc: "ROUND BURR LONG CRVD 42", cant: "5" }
+                ]
+            },
+            {
+                rk: "RK-B301-089-0C",
+                tipo: "Tower 4K 1 chip",
+                codigo: "Tower 4K 1 chip",
+                keywords: ["TORRE", "VIMS", "4K"],
+                contenido: [
+                    { ref: "11010133", desc: "Caja esterilización óptica mediana con tapa", cant: "2" },
+                    { ref: "84-20-5005", desc: "LIGHTCABLE 3.0M BLUE STRZ ADAPT", cant: "2" },
+                    { ref: "11010010", desc: "MULTI-USE PUMP", cant: "1" },
+                    { ref: "11010020", desc: "FOOTSWITCH", cant: "1" },
+                    { ref: "11010042", desc: "RF CONTROL UNIT", cant: "1" },
+                    { ref: "11010043", desc: "FOOTSIWTCH SET", cant: "1" },
+                    { ref: "11010059", desc: "EQUIPOTENTIAL CABLE 0.5M", cant: "3" },
+                    { ref: "11010060", desc: "EQUIPOTENTIAL CABLE 1.0M", cant: "1" },
+                    { ref: "11010062", desc: "EQUIPOTENTIAL CABLE 5.0M", cant: "1" },
+                    { ref: "11010087", desc: "BRAZO PARA SOPORTE TABLET", cant: "1" },
+                    { ref: "11010089", desc: "KIT MONTAJE BRAZO TABLET", cant: "1" },
+                    { ref: "84-10-1000", desc: "TABLET CÁMARA", cant: "1" },
+                    { ref: "84-28-0321", desc: "SOPORTE VESA TABLET CON CANDADO", cant: "1" },
+                    { ref: "900300", desc: "MENISCAL CANNULA INSTRUMENT TRAY ONLY", cant: "2" },
+                    { ref: "918001", desc: "SHAVER CONSOLE", cant: "1" },
+                    { ref: "918003-2", desc: "FOOTSWITCH", cant: "1" },
+                    { ref: "918049", desc: "HANDPIECE W/ CONTROLS ALU II", cant: "2" },
+                    { ref: "84-10-4010", desc: "ZEOS 4K UHD CAMERA CNTRL UNIT", cant: "1" },
+                    { ref: "84-10-4110", desc: "ZEOS 4K UHD CMR 1CMOS C-MOUNT", cant: "2" },
+                    { ref: "84-10-2020", desc: "ZEOS ZOOM COUPLER, F=16-34MM", cant: "2" },
+                    { ref: "11010037", desc: "CART 32IN PRO", cant: "1" },
+                    { ref: "11010128", desc: "ZEOS 4K UHD MONITOR 32IN", cant: "1" },
+                    { ref: "11010165", desc: "CAMERA HOLDER w/ OCULAR LENS PROTECTOR 1", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-B301-054-0C",
+                tipo: "Bomba de Irrigación Multi-Use",
+                codigo: "Pump",
+                keywords: ["BOMBA", "IRRIGACION", "PUMP"],
+                contenido: [
+                    { ref: "11010010", desc: "MULTI-USE PUMP", cant: "1" },
+                    { ref: "11010011", desc: "TUBE SET IRRIGATION", cant: "3" },
+                    { ref: "11010014", desc: "TUBE SET SUCTION 1 PORT", cant: "2" },
+                    { ref: "11010015", desc: "TUBE SET SUCTION 2 PORTS", cant: "3" },
+                    { ref: "11010016", desc: "TUBE SET VACUUM INCL FILTER", cant: "2" },
+                    { ref: "11010020", desc: "FOOTSWITCH", cant: "1" },
+                    { ref: "89-8510-421-04", desc: "Power cord EU", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-B201-173-0N",
+                tipo: "Desechable necesario para prueba de la Torre",
+                codigo: "DESECHABLE",
+                keywords: ["DESECHABLE", "TORRE", "PRUEBA"],
+                contenido: [
+                    { ref: "11010011", desc: "TUBE SET IRRIGATION", cant: "3" },
+                    { ref: "11010014", desc: "TUBE SET SUCTION", cant: "2" },
+                    { ref: "11010015", desc: "TUBE SET SUCTION 2 CNCTRS", cant: "3" },
+                    { ref: "11010016", desc: "TUBE SET VACUUM INCL FILTER", cant: "2" },
+                    { ref: "11010028", desc: "Terminal vaporizador 90º con succión. Control manual", cant: "5" },
+                    { ref: "11010029", desc: "Terminal vaporizador 70º con succión. Control manual", cant: "2" },
+                    { ref: "11010030", desc: "Terminal vaporizador gancho Corto. Control manual", cant: "2" },
+                    { ref: "11010031", desc: "Terminal vaporizador gancho Largo. Control manual", cant: "2" },
+                    { ref: "11010032", desc: "Terminal vaporizador 45º Largo con succión. Control manual", cant: "3" },
+                    { ref: "11010033", desc: "Terminal vaporizador 45º con succión. Control manual", cant: "3" },
+                    { ref: "9181055", desc: "ROUND BURR", cant: "5" },
+                    { ref: "9181335", desc: "AGGR FULLRAD RSCTR 35", cant: "5" },
+                    { ref: "9181355", desc: "Aggressive Full Radius 5.5mm", cant: "5" },
+                    { ref: "9181355H", desc: "Aggressive Full Radius 5.5mm Recto", cant: "5" },
+                    { ref: "9181955", desc: "OVAL BURR 55", cant: "5" },
+                    { ref: "9183855", desc: "AGG OVAL BURR 55", cant: "5" },
+                    { ref: "9182142", desc: "AGGR MENISCUS CUTTER PLUS 42", cant: "5" },
+                    { ref: "9183255H", desc: "AGGR FULLRAD 5.5 210MM", cant: "5" },
+                    { ref: "9183442", desc: "AGGR FULLRAD RSCTR PLUS 42", cant: "5" },
+                    { ref: "9183642H", desc: "Round Burr 4.2mm", cant: "5" },
+                    { ref: "9181555", desc: "Aggressive Meniscus Cutter 5.5mm", cant: "5" }
+                ]
+            },
+            {
+                rk: "RK-B101-553-0M",
+                tipo: "Pieza de mano SHAVER pequeñas articulaciones.",
+                codigo: "SHAVER PIEZA MANO PEQUEÑAS ARTICULAC",
+                keywords: ["SHAVER", "PEQUEÑAS", "ARTICULACIONES"],
+                contenido: [
+                    { ref: "918050SJ", desc: "SMALL JOINT HANDPIECE", cant: "1" },
+                    { ref: "9181025SJ", desc: "SJ ROUND BURR SHORT 25", cant: "5" },
+                    { ref: "9181035SJ", desc: "SJ ROUND BURR SHORT 35", cant: "5" },
+                    { ref: "9181320SJ", desc: "SJ AGGR FULLRAD RSCTR SHORT 20", cant: "5" },
+                    { ref: "9181325SJ", desc: "SJ AGGR FULLRAD RSCTR SHORT 25", cant: "5" }
+                ]
+            },
+            {
+                rk: "RK-0108-840-0N",
+                tipo: "RELIGN CONSOLA Y PIEZA DE MANO",
+                codigo: "RELIGN INSTRUMENTAL",
+                keywords: ["RELIGN", "CONSOLa", "PIEZA MANO"],
+                contenido: [
+                    { ref: "R-10001", desc: "Tricera Consola 3 en 1", cant: "1" },
+                    { ref: "R-10023", desc: "Tricera Pieza de mano motor autoclavable", cant: "2" },
+                    { ref: "900300", desc: "Bandeja", cant: "2" },
+                    { ref: "60-4600-001-00", desc: "Cable EURO CORD 1200/3000", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-0304-254-0M",
+                tipo: "RELIGN FUNGIBLES",
+                codigo: "RELIGN FUNGIBLE",
+                keywords: ["RELIGN", "FUNGIBLE"],
+                contenido: [
+                    { ref: "R-10003", desc: "Veriflow sistema de tubos para entrada y salida de flujo (6 ud)", cant: "6" },
+                    { ref: "R-10017", desc: "Exoflow sistema de tubos para salida de flujo (6 ud)", cant: "6" },
+                    { ref: "R-10005", desc: "Terminal Dynablator (4 ud)", cant: "4" },
+                    { ref: "R-10008", desc: "Terminal motor 3 en 1 de 4.2mm (4 ud)", cant: "4" },
+                    { ref: "R-10014", desc: "Terminal motor 3 en 1 de 5.0mm (4 ud)", cant: "4" },
+                    { ref: "R-10021", desc: "Terminal fresa estándar 5.0mm (4 ud)", cant: "4" },
+                    { ref: "R-10012", desc: "Terminal sinovio estándar 3.4mm (4 ud)", cant: "4" },
+                    { ref: "R-10024", desc: "Terminal fresa estándar curva 3.4mm (4 ud)", cant: "4" }
+                ]
+            },
+            {
+                rk: "RK-0108-877-0N",
+                tipo: "NUEVA TORRE 4K CON RELIGN",
+                codigo: "NUEVA TORRE 4K CON RELIGN",
+                keywords: ["TORRE", "4K", "RELIGN"],
+                contenido: [
+                    { ref: "11010133", desc: "Caja esterilización óptica mediana con tapa", cant: "2" },
+                    { ref: "84-20-5005", desc: "Cable de luz azul 3.0m x 4.8mm con adaptador Storz", cant: "2" },
+                    { ref: "11010059", desc: "EQUIPOTENTIAL CABLE 0.5M", cant: "3" },
+                    { ref: "11010060", desc: "EQUIPOTENTIAL CABLE 1.0M", cant: "1" },
+                    { ref: "11010062", desc: "EQUIPOTENTIAL CABLE 5.0M", cant: "1" },
+                    { ref: "900300", desc: "MENISCAL CANNULA INSTRUMENT TRAY ONLY", cant: "2" },
+                    { ref: "84-10-4010", desc: "ZEOS 4K UHD CAMERA CNTRL UNIT", cant: "1" },
+                    { ref: "84-10-4110", desc: "ZEOS 4K UHD CMR 1CMOS C-MOUNT", cant: "2" },
+                    { ref: "84-10-2020", desc: "ZEOS ZOOM COUPLER, F=16-34MM", cant: "2" },
+                    { ref: "11010037", desc: "CART 32IN PRO", cant: "1" },
+                    { ref: "11010128", desc: "ZEOS 4K UHD MONITOR 32IN", cant: "1" },
+                    { ref: "11010165", desc: "CAMERA HOLDER w/ OCULAR LENS PROTECTOR 1", cant: "1" },
+                    { ref: "R-10001", desc: "Tricera Consola 3 en 1", cant: "1" },
+                    { ref: "R-10023", desc: "Tricera Pieza de mano motor autoclavable", cant: "2" },
+                    { ref: "60-4600-001-00", desc: "Cable EURO CORD 1200/3000", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-0108-987-0N",
+                tipo: "ARTHROVIMS TOWER",
+                codigo: "ARTHROVIMS TOWER",
+                keywords: ["ARTHROVIMS", "TORRE", "4K"],
+                contenido: [
+                    { ref: "VLS750-4K", desc: "VIMS VIDEO LIGHT PROCESSOR 4K", cant: "1" },
+                    { ref: "VSX4030J-4K", desc: "ARTHROVIMS 4K DIA4MM 30DEG", cant: "1" },
+                    { ref: "PVM594", desc: "VIMS IPS SCREEN 4K 32IN", cant: "1" },
+                    { ref: "CTH04", desc: "VIMS VCART 4K", cant: "1" },
+                    { ref: "04-20-022", desc: "VIMS USB KEYBOARD ES", cant: "1" },
+                    { ref: "10001408", desc: "ARTHROVIMS TRO OBTURATOR", cant: "2" },
+                    { ref: "10001409-02", desc: "ARTHROVIMS TRO SHEATH SHOULDER", cant: "2" }
+                ]
+            },
+            {
+                rk: "RK-0108-986-0N",
+                tipo: "4K VIMS UNIVERSAL CAMERA",
+                codigo: "4K VIMS UNIVERSAL CAMERA",
+                keywords: ["CAMARA", "VIMS", "UNIVERSAL"],
+                contenido: [
+                    { ref: "VSX8000PR4K", desc: "ENDOVCAM 4K UNIVERSAL CAMERA", cant: "1" },
+                    { ref: "CLX9000-2", desc: "ENDOVCAM LIGHT STRAIGHT CABLE", cant: "2" }
+                ]
+            },
+            {
+                rk: "RK-0109-092-0N",
+                tipo: "ARTHROVIMS MONOBLOCK CAMERA",
+                codigo: "ARTHROVIMS MONOBLOCK CAMERA",
+                keywords: ["CAMARA", "ARTHROVIMS", "MONOBLOQUE"],
+                contenido: [
+                    { ref: "VSX4030J-4K", desc: "ARTHROVIMS 4K DIA4MM 30DEG", cant: "1" }
+                ]
+            },
+            {
+                rk: "RK-0109-012-0N",
+                tipo: "TOWER 4k 32\" CASE",
+                codigo: "TOWER 4k 32\" CASE",
+                keywords: ["BAUL", "TORRE", "4K"],
+                contenido: [
+                    { ref: "1", desc: "BAUL TORRE 4K 32\"", cant: "1" }
+                ]
+            }
+        ];
+
+        function searchRKs() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const results = document.getElementById('results');
+            results.innerHTML = '';
+
+            if (!query) return;
+
+            const matches = rksData.filter(rk => 
+                rk.rk.toLowerCase().includes(query) ||
+                rk.tipo.toLowerCase().includes(query) ||
+                rk.codigo.toLowerCase().includes(query) ||
+                rk.keywords.some(kw => kw.toLowerCase().includes(query))
+            );
+
+            if (matches.length === 0) {
+                results.innerHTML = '<div class="no-results">No se encontraron resultados. Prueba otras palabras clave.</div>';
+                return;
+            }
+
+            matches.forEach(rk => {
+                const rkDiv = document.createElement('div');
+                rkDiv.className = 'rk-item';
+                
+                let tableHTML = '<table class="rk-table"><thead><tr><th>Ref</th><th>Descripción</th><th>Cant</th></tr></thead><tbody>';
+                rk.contenido.forEach(item => {
+                    tableHTML += `<tr><td>${item.ref}</td><td>${item.desc}</td><td>${item.cant}</td></tr>`;
+                });
+                tableHTML += '</tbody></table>';
+
+                rkDiv.innerHTML = `
+                    <div class="rk-header" onclick="toggleDetails(this)">
+                        <div>
+                            <strong>${rk.rk}</strong> — ${rk.codigo} (${rk.tipo})
+                        </div>
+                        <button class="add-btn" onclick="event.stopPropagation(); addToList('${rk.rk} - ${rk.codigo}')">+ Agregar</button>
+                    </div>
+                    <div class="rk-details">
+                        ${tableHTML}
+                    </div>
+                `;
+                results.appendChild(rkDiv);
+            });
+
+            document.getElementById('selectedRK').style.display = 'block';
+        }
+
+        function toggleDetails(header) {
+            const details = header.nextElementSibling;
+            details.classList.toggle('show');
+        }
+
+        function addToList(rkText) {
+            const selectedText = document.getElementById('selectedText');
+            const current = selectedText.value;
+            selectedText.value = current ? current + '\n• ' + rkText : '• ' + rkText;
+            selectedText.scrollTop = selectedText.scrollHeight;
+        }
+
+        function copyToClipboard() {
+            const textArea = document.getElementById('selectedText');
+            if (textArea.value.trim()) {
+                textArea.select();
+                document.execCommand('copy');
+                const btn = document.getElementById('copyBtn');
+                const original = btn.innerHTML;
+                btn.innerHTML = '✅ Copiado!';
+                setTimeout(() => btn.innerHTML = original, 2000);
+            } else {
+                alert('Añade al menos un RK primero');
+            }
+        }
+    </script>
+</body>
+</html>
